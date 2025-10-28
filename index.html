@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tic Tac Toe</title>
+
+  <style>
+    :root{
+      --bg: #0f1724;
+      --panel: #0b1220;
+      --accent: #06b6d4;
+      --x: #ef4444;
+      --o: #60a5fa;
+      --cell-size: clamp(70px, 12vmin, 110px);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      color: #e6eef8;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      margin: 0;
+      background: linear-gradient(180deg,#071020 0%,#081226 100%);
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+
+    /* Game container */
+    .game {
+      width: min(760px, 96vw);
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.06));
+      border: 1px solid rgba(255,255,255,0.04);
+      border-radius: 12px;
+      padding: 18px;
+      display: grid;
+      grid-template-columns: 1fr 220px;
+      gap: 14px;
+      box-shadow: 0 6px 20px rgba(2,6,23,0.6);
+    }
+
+    header {
+      grid-column: 1/-1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    h1 {
+      font-size: 1.1rem;
+      margin: 0;
+      color: var(--accent);
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    button.btn {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.06);
+      color: inherit;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font: inherit;
+    }
+    button.btn:active { transform: translateY(1px); }
+
+    /* Board */
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding: 10px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.01), transparent);
+      border-radius: 10px;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .cell {
+      width: var(--cell-size);
+      height: var(--cell-size);
+      display: grid;
+      place-items: center;
+      background: rgba(255,255,255,0.02);
+      border-radius: 8px;
+      font-size: calc(var(--cell-size) * 0.5);
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid rgba(255,255,255,0.03);
+      user-select: none;
+    }
+
+    .cell[data-player="X"] { color: var(--x); }
+    .cell[data-player="O"] { color: var(--o); }
+
+    .cell.win {
+      box-shadow:
+        inset 0 0 0 3px rgba(6,182,212,0.08),
+        0 6px 20px rgba(6,182,212,0.06);
+    }
+
+    .status {
+      padding: 12px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.02);
+      text-align: center;
+    }
+
+    .score {
+      display: grid;
+      gap: 8px;
+    }
+    .score-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.01);
+      font-size: 0.95rem;
+    }
+
+    footer {
+      grid-column: 1/-1;
+      text-align: center;
+      font-size: 0.85rem;
+      color: rgba(255,255,255,0.6);
+      padding-top: 6px;
+    }
+
+    @media (max-width: 700px) {
+      .game { grid-template-columns: 1fr; align-items: start; }
+      .controls { flex-wrap: wrap; }
+      .cell { width: calc(33vw - 24px); height: calc(33vw - 24px); }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="game" role="application" aria-label="Tic Tac Toe game">
+    <header>
+      <h1>Tic Tac Toe</h1>
+
+      <div class="controls">
+        <!-- Status: keep a stable #turn element so JS can update it without recreating -->
+        <div class="status" id="status" aria-live="polite">
+          Turn: <strong id="turn">X</strong>
+        </div>
+
+        <button class="btn" id="restart" title="Restart game">Restart</button>
+        <button class="btn" id="resetScore" title="Reset score">Reset Score</button>
+      </div>
+    </header>
+
+    <section>
+      <div class="board" id="board" role="grid" aria-label="Game board">
+        <!-- 9 cells (0..8) -->
+        <div class="cell" role="button" tabindex="0" data-index="0" aria-label="Cell 1"></div>
+        <div class="cell" role="button" tabindex="0" data-index="1" aria-label="Cell 2"></div>
+        <div class="cell" role="button" tabindex="0" data-index="2" aria-label="Cell 3"></div>
+        <div class="cell" role="button" tabindex="0" data-index="3" aria-label="Cell 4"></div>
+        <div class="cell" role="button" tabindex="0" data-index="4" aria-label="Cell 5"></div>
+        <div class="cell" role="button" tabindex="0" data-index="5" aria-label="Cell 6"></div>
+        <div class="cell" role="button" tabindex="0" data-index="6" aria-label="Cell 7"></div>
+        <div class="cell" role="button" tabindex="0" data-index="7" aria-label="Cell 8"></div>
+        <div class="cell" role="button" tabindex="0" data-index="8" aria-label="Cell 9"></div>
+      </div>
+
+      <footer>Click a cell to play. Win by getting three in a row.</footer>
+    </section>
+
+    <aside>
+      <div class="status" style="margin-bottom:12px">Score</div>
+      <div class="score" aria-live="polite">
+        <div class="score-item">X Wins <span id="scoreX">0</span></div>
+        <div class="score-item">O Wins <span id="scoreO">0</span></div>
+        <div class="score-item">Draws  <span id="scoreD">0</span></div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    /* -------------------------
+       Element references
+       ------------------------- */
+    const boardEl = document.getElementById('board');
+    const cells = Array.from(boardEl.querySelectorAll('.cell'));
+    let turnEl = document.getElementById('turn');       // let so we can re-query safely if needed
+    const statusEl = document.getElementById('status');
+    const restartBtn = document.getElementById('restart');
+    const resetScoreBtn = document.getElementById('resetScore');
+    const scoreX = document.getElementById('scoreX');
+    const scoreO = document.getElementById('scoreO');
+    const scoreD = document.getElementById('scoreD');
+
+    /* Winning combinations (indexes) */
+    const WINS = [
+      [0,1,2],[3,4,5],[6,7,8], // rows
+      [0,3,6],[1,4,7],[2,5,8], // cols
+      [0,4,8],[2,4,6]          // diagonals
+    ];
+
+    /* -------------------------
+       Game state
+       ------------------------- */
+    let boardState = Array(9).fill(null);
+    let current = 'X';
+    let running = true;
+    let scores = { X: 0, O: 0, D: 0 };
+
+    /* -------------------------
+       Helpers
+       ------------------------- */
+    function getCssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function renderTurn() {
+      // Ensure turn element exists and update text + color
+      turnEl = document.getElementById('turn') || turnEl;
+      turnEl.textContent = current;
+      const color = current === 'X' ? getCssVar('--x') : getCssVar('--o');
+      turnEl.style.color = color;
+    }
+
+    function checkWinner() {
+      for (const combo of WINS) {
+        const [a, b, c] = combo;
+        if (boardState[a] && boardState[a] === boardState[b] && boardState[a] === boardState[c]) {
+          return { winner: boardState[a], combo };
+        }
+      }
+      if (boardState.every(Boolean)) return { winner: null, combo: null }; // draw
+      return null; // game continues
+    }
+
+    /* -------------------------
+       Core game logic
+       ------------------------- */
+    function handleMove(i) {
+      if (!running || boardState[i]) return;
+      boardState[i] = current;
+
+      const cell = cells[i];
+      cell.dataset.player = current;
+      cell.textContent = current;
+
+      const result = checkWinner();
+
+      if (result) {
+        running = false;
+
+        if (result.winner) {
+          // highlight winning line
+          result.combo.forEach(idx => cells[idx].classList.add('win'));
+
+          // update score
+          scores[result.winner]++;
+          scoreX.textContent = scores.X;
+          scoreO.textContent = scores.O;
+
+          statusEl.textContent = `Winner: ${result.winner}`;
+        } else {
+          // draw
+          scores.D++;
+          scoreD.textContent = scores.D;
+          statusEl.textContent = `Draw`;
+        }
+      } else {
+        // continue game: swap player
+        current = current === 'X' ? 'O' : 'X';
+        renderTurn();
+        statusEl.innerHTML = `Turn: <strong id="turn">${current}</strong>`;
+      }
+    }
+
+    function resetBoard(startSame = false) {
+      // clear state and UI cells
+      boardState.fill(null);
+      cells.forEach(c => {
+        c.textContent = '';
+        c.dataset.player = '';
+        c.classList.remove('win');
+      });
+
+      running = true;
+      if (!startSame) current = 'X';
+      // keep stable DOM structure for status; update the turn element
+      statusEl.innerHTML = `Turn: <strong id="turn">${current}</strong>`;
+      turnEl = document.getElementById('turn');
+      renderTurn();
+    }
+
+    /* -------------------------
+       Event listeners
+       ------------------------- */
+    // Click and keyboard (Enter/Space) per cell
+    cells.forEach((cell, idx) => {
+      cell.addEventListener('click', () => handleMove(idx));
+
+      cell.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleMove(idx);
+        }
+      });
+    });
+
+    // Restart (start with X)
+    restartBtn.addEventListener('click', () => {
+      resetBoard(false);
+      running = true;
+      statusEl.textContent = `Turn: ${current}`;
+      statusEl.innerHTML = `Turn: <strong id="turn">${current}</strong>`;
+      turnEl = document.getElementById('turn');
+      renderTurn();
+    });
+
+    // Reset scores
+    resetScoreBtn.addEventListener('click', () => {
+      scores = { X: 0, O: 0, D: 0 };
+      scoreX.textContent = '0';
+      scoreO.textContent = '0';
+      scoreD.textContent = '0';
+    });
+
+    // Optional keyboard shortcuts: numeric keypad / numbers 1-9
+    window.addEventListener('keydown', (e) => {
+      if (!running) return;
+      // map typical numpad/phone layout to board indexes:
+      // 7 8 9
+      // 4 5 6
+      // 1 2 3
+      const keyMap = { '1': 6, '2': 7, '3': 8, '4': 3, '5': 4, '6': 5, '7': 0, '8': 1, '9': 2 };
+      if (e.key in keyMap) {
+        handleMove(keyMap[e.key]);
+      }
+    });
+
+    /* -------------------------
+       Initialize UI
+       ------------------------- */
+    renderTurn();
+  </script>
+</body>
+</html>
